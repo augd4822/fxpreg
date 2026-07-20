@@ -17,7 +17,7 @@ import { docUploadCard, docUploadStyles, docUploadScript } from '../lib/upload'
 const EMPLOYMENT = ['Employed', 'Self-employed', 'Freelancer', 'Business owner', 'Student', 'Retired', 'Unemployed']
 const ID_TYPES = [
   { value: 'ssn', label: 'SSN (US)' },
-  { value: 'itin', label: 'ITIN (US)' },
+  { value: 'itin', label: 'ITIN (US Taxpayer ID)' },
   { value: 'national_id', label: 'National ID' },
   { value: 'passport', label: 'Passport Number' },
 ]
