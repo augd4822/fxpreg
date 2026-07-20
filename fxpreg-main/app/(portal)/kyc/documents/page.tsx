@@ -1,0 +1,114 @@
+'use client'
+
+import { useRef, useState } from 'react'
+import { usePortalData, useSaver, postJSON, uploadDocument } from '@/app/_lib/api'
+import { LoadingScreen, ErrorScreen } from '@/app/_components/LoadingScreen'
+import { KycStepShell, SectionNav, type KycState } from '@/app/_components/KycStepShell'
+import { Card } from '@/app/_components/ui'
+import { Icon } from '@/app/_components/icons'
+import { prevStep, requiredDocs, type AccountType } from '@/src/lib/kyc'
+
+interface Resp extends KycState {
+  data: { keys: Record<string, string> }
+}
+
+function DocUploader({
+  field,
+  label,
+  initialKey,
+  locked,
+  onChange,
+}: {
+  field: string
+  label: string
+  initialKey: string
+  locked: boolean
+  onChange: (field: string, key: string) => void
+}) {
+  const [key, setKey] = useState(initialKey)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  async function onFile(file: File | undefined) {
+    if (!file) return
+    setErr(null)
+    setBusy(true)
+    try {
+      const k = await uploadDocument(field, file)
+      setKey(k)
+      onChange(field, k)
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'Upload failed.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className={`doc-uploader${key ? ' uploaded' : ''}`}>
+      <div className="doc-uploader-info">
+        <span className="doc-uploader-icon">{key ? <Icon.successCircle /> : <Icon.docPlaceholder />}</span>
+        <div>
+          <div className="doc-uploader-label">{label}</div>
+          <div className="doc-uploader-hint">{busy ? 'Uploading…' : key ? 'Uploaded' : 'WebP, max 2 MB'}</div>
+        </div>
+      </div>
+      {!locked ? (
+        <>
+          <input
+            ref={inputRef}
+            type="file"
+            accept="image/webp,.webp"
+            hidden
+            onChange={(e) => onFile(e.target.files?.[0])}
+          />
+          <button type="button" className="btn-secondary doc-upload-btn" disabled={busy} onClick={() => inputRef.current?.click()}>
+            <Icon.upload /> {key ? 'Replace' : 'Upload'}
+          </button>
+        </>
+      ) : null}
+      {err ? <div className="doc-uploader-error">{err}</div> : null}
+    </div>
+  )
+}
+
+function DocumentsForm({ state, keys: initialKeys }: { state: KycState; keys: Record<string, string> }) {
+  const { error, saving, run, setError } = useSaver()
+  const [keys, setKeys] = useState<Record<string, string>>(initialKeys)
+  const locked = state.locked
+  const prevHref = prevStep('documents', state.accountType)?.path ?? null
+  const docs = requiredDocs(state.accountType as AccountType)
+
+  const onDoc = (field: string, key: string) => setKeys((k) => ({ ...k, [field]: key }))
+
+  function save() {
+    const missing = docs.filter((d) => !d.businessOnly && !keys[d.field])
+    if (missing.length) {
+      setError(`Please upload: ${missing.map((d) => d.label).join(', ')}.`)
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+      return
+    }
+    run(() => postJSON('/kyc/documents/save', { keys }))
+  }
+
+  return (
+    <KycStepShell state={state} activeKey="documents" title="Upload Docs" subtitle="Upload the documents required to verify your identity." error={error}>
+      <Card title="Required Documents" sub="Files must be WebP images, up to 2 MB each." icon={<Icon.file />}>
+        <div className="doc-list">
+          {docs.map((d) => (
+            <DocUploader key={d.field} field={d.field} label={d.label + (d.businessOnly ? ' (optional)' : '')} initialKey={keys[d.field] ?? ''} locked={locked} onChange={onDoc} />
+          ))}
+        </div>
+      </Card>
+      <SectionNav prevHref={prevHref} label="Save & Continue →" onContinue={save} loading={saving} disabled={locked} />
+    </KycStepShell>
+  )
+}
+
+export default function Page() {
+  const { loading, data, error } = usePortalData<Resp>('/kyc/documents')
+  if (loading) return <LoadingScreen label="Loading…" />
+  if (error || !data) return <ErrorScreen message={error ?? 'Failed to load.'} />
+  return <DocumentsForm state={data} keys={data.data.keys} />
+}
