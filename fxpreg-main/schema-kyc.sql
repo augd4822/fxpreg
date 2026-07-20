@@ -38,13 +38,13 @@ CREATE TABLE IF NOT EXISTS kyc_profiles (
   last_name          TEXT,
   suffix             TEXT,
   date_of_birth      TEXT,                        -- validated 18+
-  email              TEXT,
-  mobile             TEXT,                        -- with country code
+  email              TEXT,                        -- mirrored from users.email (set at registration)
+  mobile             TEXT,                        -- mirrored from users.mobile (set at registration)
   citizenship        TEXT,
   employment_status  TEXT,
 
   -- 2. Verify Identity (KYC)
-  id_type            TEXT,                        -- ssn | national_id | passport
+  id_type            TEXT,                        -- ssn | itin | national_id | passport
   id_number          TEXT,
   nationality        TEXT,
   occupation         TEXT,

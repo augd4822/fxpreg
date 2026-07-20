@@ -102,16 +102,16 @@ kycRoute.post('/account-representative/save', async (c) => {
   const firstName = str(body, 'first_name')
   const lastName = str(body, 'last_name')
   const dob = str(body, 'date_of_birth')
-  const email = str(body, 'email').toLowerCase()
-  const mobile = str(body, 'mobile')
+  // Email & mobile are captured once at registration (single source of truth in
+  // `users`); mirror them here rather than re-collecting them from the client.
+  const email = (user.email ?? '').trim().toLowerCase()
+  const mobile = (user.mobile ?? '').trim()
   const citizenship = str(body, 'citizenship')
   const employment = str(body, 'employment_status')
 
   if (!accountType) return c.json({ error: 'Please select an account type.' }, 400)
   if (!firstName || !lastName) return c.json({ error: 'First and last name are required.' }, 400)
   if (!dob) return c.json({ error: 'Date of birth is required.' }, 400)
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return c.json({ error: 'A valid email is required.' }, 400)
-  if (!mobile) return c.json({ error: 'Mobile number is required.' }, 400)
   if (!citizenship) return c.json({ error: 'Country of citizenship is required.' }, 400)
   if (!employment) return c.json({ error: 'Employment status is required.' }, 400)
 
