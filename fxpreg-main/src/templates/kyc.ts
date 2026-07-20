@@ -17,6 +17,7 @@ import { docUploadCard, docUploadStyles, docUploadScript } from '../lib/upload'
 const EMPLOYMENT = ['Employed', 'Self-employed', 'Freelancer', 'Business owner', 'Student', 'Retired', 'Unemployed']
 const ID_TYPES = [
   { value: 'ssn', label: 'SSN (US)' },
+  { value: 'itin', label: 'ITIN (US)' },
   { value: 'national_id', label: 'National ID' },
   { value: 'passport', label: 'Passport Number' },
 ]
@@ -61,15 +62,13 @@ export function aboutTemplate(a: BaseArgs<KycProfile | null>): string {
         ${choice('business', 'Business', 'Company account (adds KYB business verification)')}
       </div>
     `)}
-    ${card({ title: 'About You', sub: 'Legal name & contact details of the account representative.' }, `
+    ${card({ title: 'About You', sub: 'Legal name & personal details of the account representative. Email and mobile from your registration are kept on file.' }, `
       <div class="form-grid">
         ${field({ id: 'first_name', label: 'Legal First Name', value: v.first_name, required: true, maxlength: 60 })}
         ${field({ id: 'middle_name', label: 'Middle Name', value: v.middle_name, maxlength: 60 })}
         ${field({ id: 'last_name', label: 'Last Name', value: v.last_name, required: true, maxlength: 60 })}
         ${field({ id: 'suffix', label: 'Suffix', value: v.suffix, placeholder: 'Jr., Sr., III', maxlength: 10 })}
         ${field({ id: 'date_of_birth', label: 'Date of Birth', value: v.date_of_birth, type: 'date', required: true, max: new Date().toISOString().split('T')[0] })}
-        ${field({ id: 'email', label: 'Email Address', value: v.email, type: 'email', required: true, maxlength: 150 })}
-        ${field({ id: 'mobile', label: 'Mobile Number', value: v.mobile, type: 'tel', required: true, placeholder: '+1 234 567 8900', maxlength: 20, inputmode: 'tel' })}
         ${field({ id: 'citizenship', label: 'Country of Citizenship', value: v.citizenship, required: true, maxlength: 60 })}
         ${select({ id: 'employment_status', label: 'Employment Status', value: v.employment_status, required: true, options: opts(EMPLOYMENT) })}
       </div>
@@ -92,8 +91,7 @@ export function aboutTemplate(a: BaseArgs<KycProfile | null>): string {
         account_type:sel.value,
         first_name:KYC.gv('first_name'), middle_name:KYC.gv('middle_name'),
         last_name:KYC.gv('last_name'), suffix:KYC.gv('suffix'),
-        date_of_birth:KYC.gv('date_of_birth'), email:KYC.gv('email'),
-        mobile:KYC.gv('mobile'), citizenship:KYC.gv('citizenship'),
+        date_of_birth:KYC.gv('date_of_birth'), citizenship:KYC.gv('citizenship'),
         employment_status:KYC.gv('employment_status')
       }).then(function(j){location.href=j.next;})
         .catch(function(e){KYC.alert(e.message);KYC.loading('kyc-save-btn',false);});
