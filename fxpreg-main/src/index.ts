@@ -5,7 +5,7 @@ import { verifyOtpRoute } from './routes/verify-otp'
 import { resendOtpRoute } from './routes/resend-otp'
 import { loginRoute }     from './routes/login'
 import { dashboardRoute } from './routes/dashboard'
-import { clearSessionCookie } from './lib/auth'
+import { clearSessionCookie, getSession } from './lib/auth'
 import { uploadRoute } from './routes/upload'
 import { kycRoute } from './routes/kyc'
 
@@ -61,6 +61,14 @@ app.route('/api/register', registerRoute)
 app.route('/api/login',    loginRoute)
 app.route('/api/verify-otp', verifyOtpRoute)
 app.route('/api/resend-otp', resendOtpRoute)
+
+// ── Root ────────────────────────────────────────────────────────────────────
+// The static export has no index page, so route "/" through the worker:
+// authenticated visitors land on the dashboard, everyone else on login.
+app.get('/', async (c) => {
+  const user = await getSession(c)
+  return c.redirect(user ? '/dashboard' : '/login')
+})
 
 // ── Protected routes ──────────────────────────────────────────────────────────
 app.route('/dashboard',          dashboardRoute)
