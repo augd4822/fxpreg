@@ -15,12 +15,14 @@ interface Resp extends KycState {
 function DocUploader({
   field,
   label,
+  required,
   initialKey,
   locked,
   onChange,
 }: {
   field: string
   label: string
+  required: boolean
   initialKey: string
   locked: boolean
   onChange: (field: string, key: string) => void
@@ -45,13 +47,28 @@ function DocUploader({
     }
   }
 
+  const cardCls = busy ? 'doc-upload-card uploading' : key ? 'doc-upload-card uploaded' : 'doc-upload-card'
+
   return (
-    <div className={`doc-uploader${key ? ' uploaded' : ''}`}>
-      <div className="doc-uploader-info">
-        <span className="doc-uploader-icon">{key ? <Icon.successCircle /> : <Icon.docPlaceholder />}</span>
-        <div>
-          <div className="doc-uploader-label">{label}</div>
-          <div className="doc-uploader-hint">{busy ? 'Uploading…' : key ? 'Uploaded' : 'WebP, max 2 MB'}</div>
+    <div className={cardCls}>
+      <div className="doc-icon">
+        <Icon.file />
+      </div>
+      <div className="doc-info">
+        <div className="doc-label">
+          {label}
+          {required ? <span className="req">*</span> : null}
+        </div>
+        <div className="doc-status">
+          {err ? (
+            <span style={{ color: '#ef4444' }}>✗ {err}</span>
+          ) : busy ? (
+            <span className="doc-uploading">⟳ Uploading…</span>
+          ) : key ? (
+            <span className="doc-done">✓ Uploaded</span>
+          ) : (
+            <span className="doc-pending">Not uploaded</span>
+          )}
         </div>
       </div>
       {!locked ? (
@@ -63,12 +80,11 @@ function DocUploader({
             hidden
             onChange={(e) => onFile(e.target.files?.[0])}
           />
-          <button type="button" className="btn-secondary doc-upload-btn" disabled={busy} onClick={() => inputRef.current?.click()}>
+          <label className="doc-upload-btn" onClick={() => (busy ? null : inputRef.current?.click())}>
             <Icon.upload /> {key ? 'Replace' : 'Upload'}
-          </button>
+          </label>
         </>
       ) : null}
-      {err ? <div className="doc-uploader-error">{err}</div> : null}
     </div>
   )
 }
@@ -93,11 +109,11 @@ function DocumentsForm({ state, keys: initialKeys }: { state: KycState; keys: Re
   }
 
   return (
-    <KycStepShell state={state} activeKey="documents" title="Upload Docs" subtitle="Upload the documents required to verify your identity." error={error}>
-      <Card title="Required Documents" sub="Files must be WebP images, up to 2 MB each." icon={<Icon.file />}>
-        <div className="doc-list">
+    <KycStepShell state={state} activeKey="documents" title="Upload Docs" subtitle="Upload the documents required to verify your account." error={error}>
+      <Card title="Upload Documents" sub="WebP images only, max 2MB each." icon={<Icon.file />}>
+        <div className="docs-grid">
           {docs.map((d) => (
-            <DocUploader key={d.field} field={d.field} label={d.label + (d.businessOnly ? ' (optional)' : '')} initialKey={keys[d.field] ?? ''} locked={locked} onChange={onDoc} />
+            <DocUploader key={d.field} field={d.field} label={d.label} required={!d.businessOnly} initialKey={keys[d.field] ?? ''} locked={locked} onChange={onDoc} />
           ))}
         </div>
       </Card>
