@@ -44,10 +44,6 @@ export function visibleSteps(accountType: AccountType | null): KycStep[] {
   return KYC_STEPS.filter((s) => !s.businessOnly || accountType === 'business')
 }
 
-export function getStep(key: KycStepKey): KycStep | undefined {
-  return KYC_STEPS.find((s) => s.key === key)
-}
-
 /**
  * Position of `key` within the visible flow — the equivalent of a SET_STEP
  * dispatch that automatically skips step 3 for individuals.

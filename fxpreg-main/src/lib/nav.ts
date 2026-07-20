@@ -1,5 +1,5 @@
 import type { DashboardNavItem } from '../templates/dashboard-layout'
-import { visibleSteps, type AccountType, type KycStepKey } from './kyc'
+import { visibleSteps, type AccountType } from './kyc'
 
 // Icons keyed by nav entry. Dashboard + the 8 KYC steps.
 const ICONS: Record<string, string> = {
@@ -35,5 +35,3 @@ export function buildNavItems(active: string, accountType: AccountType | null = 
 
   return items
 }
-
-export type { KycStepKey }
