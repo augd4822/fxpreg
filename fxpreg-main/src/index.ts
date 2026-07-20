@@ -9,6 +9,7 @@ import { loginRoute }     from './routes/login'
 import { dashboardRoute } from './routes/dashboard'
 import { clearSessionCookie } from './lib/auth'
 import { uploadRoute } from './routes/upload'
+import { kycRoute } from './routes/kyc'
 
 const app = new Hono<{ Bindings: Bindings }>()
 
@@ -50,7 +51,7 @@ app.use('*', async (c, next) => {
   c.res.headers.set('X-Permitted-Cross-Domain-Policies', 'none')
 
   // Never cache authenticated or sensitive auth pages / API responses.
-  const isSensitive = /^\/(api\/(login|register|verify-otp|resend-otp)|dashboard|family-info|add-member|documents|my-appointments|profile|bank-accounts|banking\/cards|banking-request|settings|support|finxapay|logout)/.test(path)
+  const isSensitive = /^\/(api\/(login|register|verify-otp|resend-otp)|kyc|dashboard|family-info|add-member|documents|my-appointments|profile|bank-accounts|banking\/cards|banking-request|settings|support|finxapay|logout)/.test(path)
   if (isSensitive) {
     c.res.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate')
     c.res.headers.set('Pragma', 'no-cache')
@@ -65,6 +66,7 @@ app.route('/api/resend-otp', resendOtpRoute)
 
 // ── Protected routes ──────────────────────────────────────────────────────────
 app.route('/dashboard',          dashboardRoute)
+app.route('/kyc',                kycRoute)
 app.route('/upload',             uploadRoute)
 app.route('/family-info',        familyInfoRoute)
 app.route('/add-member',         addMemberRoute)
