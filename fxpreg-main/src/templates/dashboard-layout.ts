@@ -97,12 +97,6 @@ html,body{background:#f9fafb}
     </button>
     <span class="topbar-title">${title}</span>
     <div class="topbar-user" id="topbar-user">
-      <a href="/notifications" class="topbar-bell" id="notif-bell-btn" aria-label="Notifications">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-          <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-        </svg>
-      </a>
       <button class="topbar-user-btn" id="user-menu-btn" aria-expanded="false">
         <div class="topbar-avatar">${initials}</div>
         <span class="topbar-name">${esc(userName)}</span>
@@ -111,9 +105,7 @@ html,body{background:#f9fafb}
         </svg>
       </button>
       <div class="topbar-dropdown" id="user-dropdown">
-        <a href="/settings" class="dropdown-item">Settings</a>
-        <a href="/family-info" class="dropdown-item">My Profile</a>
-        <a href="/support" class="dropdown-item">Support Center</a>
+        <a href="/dashboard" class="dropdown-item">Dashboard</a>
         <a href="/logout" class="dropdown-item dropdown-item-danger">Sign Out</a>
       </div>
     </div>

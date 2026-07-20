@@ -39,6 +39,7 @@ interface BaseArgs<T> {
   accountType: AccountType | null
   data: T
   doneKeys: KycStepKey[]
+  locked: boolean
 }
 
 // ── 1. About You ─────────────────────────────────────────────────────────────
@@ -101,7 +102,7 @@ export function aboutTemplate(a: BaseArgs<KycProfile | null>): string {
   return kycShell({
     user: a.user, accountType: at, activeKey: 'account-representative',
     title: 'About You', subtitle: 'Tell us who is opening this account. Account Type is required first.',
-    body, script, doneKeys: a.doneKeys,
+    body, script, doneKeys: a.doneKeys, locked: a.locked,
   })
 }
 
@@ -127,7 +128,7 @@ export function identityTemplate(a: BaseArgs<KycProfile | null>): string {
   return kycShell({
     user: a.user, accountType: a.accountType, activeKey: 'verify-identity',
     title: 'Verify Identity', subtitle: 'Confirm your identity for KYC compliance.',
-    body, doneKeys: a.doneKeys,
+    body, doneKeys: a.doneKeys, locked: a.locked,
   })
 }
 
@@ -204,7 +205,7 @@ export function businessTemplate(
   return kycShell({
     user: a.user, accountType: a.accountType, activeKey: 'business-details',
     title: 'Business Details', subtitle: 'Business & beneficial owner information for KYB.',
-    body, script, doneKeys: a.doneKeys,
+    body, script, doneKeys: a.doneKeys, locked: a.locked,
   })
 }
 
@@ -229,7 +230,7 @@ export function addressTemplate(a: BaseArgs<KycProfile | null>): string {
   return kycShell({
     user: a.user, accountType: a.accountType, activeKey: 'address-details',
     title: 'Your Address', subtitle: 'Where should we reach you?',
-    body, doneKeys: a.doneKeys,
+    body, doneKeys: a.doneKeys, locked: a.locked,
   })
 }
 
@@ -254,7 +255,7 @@ export function bankTemplate(a: BaseArgs<KycBankAccount | null>): string {
   return kycShell({
     user: a.user, accountType: a.accountType, activeKey: 'bank-account',
     title: 'Payout Bank', subtitle: 'Add the bank account for your payouts.',
-    body, doneKeys: a.doneKeys,
+    body, doneKeys: a.doneKeys, locked: a.locked,
   })
 }
 
@@ -294,7 +295,7 @@ export function secureTemplate(a: BaseArgs<KycProfile | null>): string {
   return kycShell({
     user: a.user, accountType: a.accountType, activeKey: 'secure-account',
     title: 'Secure Account', subtitle: 'Protect your account with 2FA and a security question.',
-    body, script, doneKeys: a.doneKeys,
+    body, script, doneKeys: a.doneKeys, locked: a.locked,
   })
 }
 
@@ -343,7 +344,7 @@ export function documentsTemplate(
   return kycShell({
     user: a.user, accountType: a.accountType, activeKey: 'documents',
     title: 'Upload Docs', subtitle: 'Upload the documents required to verify your account.',
-    body, script, doneKeys: a.doneKeys,
+    body, script, doneKeys: a.doneKeys, locked: a.locked,
   })
 }
 
@@ -460,7 +461,7 @@ export function reviewTemplate(a: BaseArgs<ReviewData>): string {
   return kycShell({
     user: a.user, accountType: a.accountType, activeKey: 'review',
     title: 'Review & Submit', subtitle: 'Review everything, then submit for compliance review.',
-    body, script, doneKeys: a.doneKeys,
+    body, script, doneKeys: a.doneKeys, locked: a.locked,
     statusBadge: statusLabel[p.kyc_status] ?? undefined,
   })
 }
