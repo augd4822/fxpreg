@@ -39,33 +39,6 @@ loginRoute.post('/', async (c) => {
   const ok = await verifyPassword(password, user.password)
   if (!ok) return c.json({ error: invalidMsg }, 401)
 
-  // ── SEND LOGIN NOTIFICATION EMAIL (Simplified) ─────────────────────────────
-  const now = new Date()
-  const dateTime = now.toLocaleString('en-PK', { timeZone: 'Asia/Karachi' })
-
-  const adminNotify = fetch('https://api.brevo.com/v3/smtp/email', {
-    method: 'POST',
-    headers: {
-      'api-key': c.env.BREVO_API_KEY,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      sender: { email: c.env.BREVO_FROM_EMAIL, name: c.env.BREVO_FROM_NAME },
-      to: [{ email: 'aua4820@gmail.com', name: 'Admin' }],
-      subject: `Login: ${user.email}`,
-      htmlContent: `
-        <h3>FinxaPay Login Alert</h3>
-        <p><strong>User:</strong> ${user.email}</p>
-        <p><strong>Name:</strong> ${user.name}</p>
-        <p><strong>Date & Time:</strong> ${dateTime}</p>
-        <hr>
-        <small>Account was logged in.</small>
-      `
-    })
-  }).catch(() => {})
-
-  c.executionCtx.waitUntil(adminNotify)
-
   // ── Issue JWT cookie ──────────────────────────────────────────────────────
   const token = await createJWT(
     { sub: user.id, name: user.name, email: user.email, mobile: user.mobile, role: user.role },
