@@ -24,12 +24,7 @@ export async function getSession(
   try {
     const payload = await verifyJWT(token, c.env.JWT_SECRET)
     if (!payload) return null
-    
-    // ✅ Added: Check if token expired
-    if (payload.exp && Date.now() >= payload.exp * 1000) {
-      return null
-    }
-    
+
     return {
       userId:    payload.sub,
       name:      payload.name,
@@ -52,7 +47,7 @@ export async function requireAuth(
   if (skipDbCheck) return user
 
   const exists = await c.env.DB
-    .prepare('SELECT id FROM users WHERE id = ?1 AND is_verified = "1" AND role = ?2 LIMIT 1')
+    .prepare('SELECT id FROM users WHERE id = ?1 AND is_verified = 1 AND role = ?2 LIMIT 1')
     .bind(user.userId, EXPECTED_ROLE)
     .first<{ id: string }>()
 

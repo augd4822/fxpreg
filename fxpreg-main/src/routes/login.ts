@@ -8,6 +8,12 @@ export const loginRoute = new Hono<{ Bindings: Bindings }>()
 const SESSION_DAYS = 7
 const SESSION_TTL  = SESSION_DAYS * 86400
 
+// A well-formed PBKDF2 hash (base64 of 16-byte salt + 32-byte digest) that no
+// password matches. Verifying against it when the account is unknown keeps the
+// response time comparable to a real check, so timing can't reveal which
+// emails are registered.
+const DUMMY_HASH = 'A'.repeat(64)
+
 // POST /api/login  — returns JSON, sets session cookie via header
 loginRoute.post('/', async (c) => {
   let body: Record<string, unknown>
@@ -30,7 +36,10 @@ loginRoute.post('/', async (c) => {
     .first<{ id: string; name: string; email: string; mobile: string; password: string; is_verified: number; role: string }>()
 
   const invalidMsg = 'Incorrect email or password. Please try again.'
-  if (!user) return c.json({ error: invalidMsg }, 401)
+  if (!user) {
+    await verifyPassword(password, DUMMY_HASH)
+    return c.json({ error: invalidMsg }, 401)
+  }
 
   if (!user.is_verified) {
     return c.json({ error: 'Your email is not verified yet. Please check your inbox for the OTP.' }, 403)

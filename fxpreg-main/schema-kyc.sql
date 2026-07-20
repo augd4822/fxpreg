@@ -1,5 +1,5 @@
 -- ─────────────────────────────────────────────────────────────────────────────
--- FinxaPay KYC / KYB registration schema.
+-- FinxaPay KYC / KYB registration schema (complete).
 --
 -- Mirrors the 8 nav tabs of the registration flow. KYC (individual) and KYB
 -- (business) verification are kept as logically separate tables even though
@@ -7,6 +7,20 @@
 --
 -- Apply with: wrangler d1 execute finxapayservices --file=./schema-kyc.sql
 -- ─────────────────────────────────────────────────────────────────────────────
+
+-- Account holders. Created at registration; verified via email OTP.
+CREATE TABLE IF NOT EXISTS users (
+  id          TEXT    PRIMARY KEY DEFAULT (lower(hex(randomblob(16)))),
+  name        TEXT    NOT NULL,
+  email       TEXT    NOT NULL UNIQUE,
+  mobile      TEXT    NOT NULL UNIQUE,
+  password    TEXT    NOT NULL,                  -- PBKDF2 hash (salt + digest)
+  role        TEXT    NOT NULL DEFAULT 'fxpclient',
+  submitted   INTEGER NOT NULL DEFAULT 0,        -- 1 once the KYC/KYB app is submitted
+  is_verified INTEGER NOT NULL DEFAULT 0,        -- 1 once email OTP is confirmed
+  created_at  TEXT    DEFAULT (datetime('now')),
+  updated_at  TEXT    DEFAULT (datetime('now'))
+);
 
 -- One row per user. Holds the account-type gate plus every "always shown"
 -- individual tab (About You, Verify Identity, Your Address, Secure Account)
