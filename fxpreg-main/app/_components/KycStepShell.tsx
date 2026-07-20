@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { stepPosition, visibleSteps, type AccountType, type KycStepKey } from '@/src/lib/kyc'
 import { PortalShell } from './PortalShell'
 import { Alert } from './ui'
@@ -59,12 +59,12 @@ export function KycStepShell({
           const isDone = done.has(s.key) && !isActive
           const cls = isActive ? 'kyc-dot active' : isDone ? 'kyc-dot done' : 'kyc-dot'
           return (
-            <span key={s.key} className="kyc-step-node">
+            <Fragment key={s.key}>
               <span className={cls} title={s.label}>
                 {isDone ? '✓' : i + 1}
               </span>
               {i < steps.length - 1 ? <span className={`kyc-line${isDone ? ' done' : ''}`} /> : null}
-            </span>
+            </Fragment>
           )
         })}
       </div>
