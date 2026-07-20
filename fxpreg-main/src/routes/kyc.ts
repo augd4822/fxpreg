@@ -17,16 +17,6 @@ import {
   type KycBankAccount,
   type KycDocumentRow,
 } from '../lib/kyc'
-import {
-  aboutTemplate,
-  identityTemplate,
-  businessTemplate,
-  addressTemplate,
-  bankTemplate,
-  secureTemplate,
-  documentsTemplate,
-  reviewTemplate,
-} from '../templates/kyc'
 
 export const kycRoute = new Hono<{ Bindings: Bindings }>()
 
@@ -60,7 +50,19 @@ function nextPath(key: KycStepKey, accountType: AccountType | null): string {
 
 const LOCKED_MSG = 'Your application has been submitted and can no longer be edited.'
 
-// Guard: require a session + account type set (for every step after "About You").
+// Shared state every step page needs for its sidebar + stepper.
+function stateEnvelope(
+  g: { user: SessionUser; profile: KycProfile | null; accountType: AccountType | null }
+) {
+  return {
+    user: { name: g.user.name, email: g.user.email },
+    accountType: g.accountType,
+    doneKeys: completedStepKeys(g.profile),
+    locked: isSubmitted(g.profile),
+  }
+}
+
+// Guard: require a session + resolve the profile / account type.
 async function gate(
   c: Context<{ Bindings: Bindings }>
 ): Promise<{ user: SessionUser; profile: KycProfile | null; accountType: AccountType | null } | null> {
@@ -70,25 +72,12 @@ async function gate(
   return { user, profile, accountType: normalizeAccountType(profile?.account_type) }
 }
 
-// ── Root ──────────────────────────────────────────────────────────────────────
-
-kycRoute.get('/', (c) => c.redirect('/kyc/account-representative'))
-
 // ── 1. About You ────────────────────────────────────────────────────────────
 
 kycRoute.get('/account-representative', async (c) => {
-  const user = await requireAuth(c, true)
-  if (!user) return c.redirect('/login')
-  const profile = await getProfile(c, user.userId)
-  return c.html(
-    aboutTemplate({
-      user: { name: user.name, email: user.email },
-      accountType: normalizeAccountType(profile?.account_type),
-      data: profile,
-      doneKeys: completedStepKeys(profile),
-      locked: isSubmitted(profile),
-    })
-  )
+  const g = await gate(c)
+  if (!g) return c.json({ error: 'Unauthorized' }, 401)
+  return c.json({ ...stateEnvelope(g), data: g.profile })
 })
 
 kycRoute.post('/account-representative/save', async (c) => {
@@ -139,17 +128,9 @@ kycRoute.post('/account-representative/save', async (c) => {
 
 kycRoute.get('/verify-identity', async (c) => {
   const g = await gate(c)
-  if (!g) return c.redirect('/login')
-  if (!g.accountType) return c.redirect('/kyc/account-representative')
-  return c.html(
-    identityTemplate({
-      user: { name: g.user.name, email: g.user.email },
-      accountType: g.accountType,
-      data: g.profile,
-      doneKeys: completedStepKeys(g.profile),
-      locked: isSubmitted(g.profile),
-    })
-  )
+  if (!g) return c.json({ error: 'Unauthorized' }, 401)
+  if (!g.accountType) return c.json({ error: 'Select an account type first.', redirect: '/kyc/account-representative' }, 409)
+  return c.json({ ...stateEnvelope(g), data: g.profile })
 })
 
 kycRoute.post('/verify-identity/save', async (c) => {
@@ -190,9 +171,10 @@ kycRoute.post('/verify-identity/save', async (c) => {
 
 kycRoute.get('/business-details', async (c) => {
   const g = await gate(c)
-  if (!g) return c.redirect('/login')
-  if (!g.accountType) return c.redirect('/kyc/account-representative')
-  if (g.accountType !== 'business') return c.redirect(nextPath('business-details', g.accountType))
+  if (!g) return c.json({ error: 'Unauthorized' }, 401)
+  if (!g.accountType) return c.json({ error: 'Select an account type first.', redirect: '/kyc/account-representative' }, 409)
+  if (g.accountType !== 'business')
+    return c.json({ error: 'Business accounts only.', redirect: nextPath('business-details', g.accountType) }, 409)
 
   const [kyb, owners] = await Promise.all([
     c.env.DB.prepare('SELECT * FROM kyb_profiles WHERE user_id = ?1 LIMIT 1').bind(g.user.userId).first<KybProfile>(),
@@ -200,15 +182,7 @@ kycRoute.get('/business-details', async (c) => {
       .bind(g.user.userId).all<BeneficialOwner>(),
   ])
 
-  return c.html(
-    businessTemplate({
-      user: { name: g.user.name, email: g.user.email },
-      accountType: g.accountType,
-      data: { kyb, owners: owners.results ?? [] },
-      doneKeys: completedStepKeys(g.profile),
-      locked: isSubmitted(g.profile),
-    })
-  )
+  return c.json({ ...stateEnvelope(g), data: { kyb: kyb ?? null, owners: owners.results ?? [] } })
 })
 
 kycRoute.post('/business-details/save', async (c) => {
@@ -271,17 +245,9 @@ kycRoute.post('/business-details/save', async (c) => {
 
 kycRoute.get('/address-details', async (c) => {
   const g = await gate(c)
-  if (!g) return c.redirect('/login')
-  if (!g.accountType) return c.redirect('/kyc/account-representative')
-  return c.html(
-    addressTemplate({
-      user: { name: g.user.name, email: g.user.email },
-      accountType: g.accountType,
-      data: g.profile,
-      doneKeys: completedStepKeys(g.profile),
-      locked: isSubmitted(g.profile),
-    })
-  )
+  if (!g) return c.json({ error: 'Unauthorized' }, 401)
+  if (!g.accountType) return c.json({ error: 'Select an account type first.', redirect: '/kyc/account-representative' }, 409)
+  return c.json({ ...stateEnvelope(g), data: g.profile })
 })
 
 kycRoute.post('/address-details/save', async (c) => {
@@ -320,19 +286,11 @@ kycRoute.post('/address-details/save', async (c) => {
 
 kycRoute.get('/bank-account', async (c) => {
   const g = await gate(c)
-  if (!g) return c.redirect('/login')
-  if (!g.accountType) return c.redirect('/kyc/account-representative')
+  if (!g) return c.json({ error: 'Unauthorized' }, 401)
+  if (!g.accountType) return c.json({ error: 'Select an account type first.', redirect: '/kyc/account-representative' }, 409)
   const bank = await c.env.DB.prepare('SELECT * FROM kyc_bank_accounts WHERE user_id = ?1 LIMIT 1')
     .bind(g.user.userId).first<KycBankAccount>()
-  return c.html(
-    bankTemplate({
-      user: { name: g.user.name, email: g.user.email },
-      accountType: g.accountType,
-      data: bank,
-      doneKeys: completedStepKeys(g.profile),
-      locked: isSubmitted(g.profile),
-    })
-  )
+  return c.json({ ...stateEnvelope(g), data: bank ?? null })
 })
 
 kycRoute.post('/bank-account/save', async (c) => {
@@ -376,17 +334,17 @@ kycRoute.post('/bank-account/save', async (c) => {
 
 kycRoute.get('/secure-account', async (c) => {
   const g = await gate(c)
-  if (!g) return c.redirect('/login')
-  if (!g.accountType) return c.redirect('/kyc/account-representative')
-  return c.html(
-    secureTemplate({
-      user: { name: g.user.name, email: g.user.email },
-      accountType: g.accountType,
-      data: g.profile,
-      doneKeys: completedStepKeys(g.profile),
-      locked: isSubmitted(g.profile),
-    })
-  )
+  if (!g) return c.json({ error: 'Unauthorized' }, 401)
+  if (!g.accountType) return c.json({ error: 'Select an account type first.', redirect: '/kyc/account-representative' }, 409)
+  // The hashed answer is never returned to the client.
+  const data = g.profile
+    ? {
+        two_fa_enabled: g.profile.two_fa_enabled,
+        backup_codes_saved: g.profile.backup_codes_saved,
+        security_question: g.profile.security_question,
+      }
+    : null
+  return c.json({ ...stateEnvelope(g), data })
 })
 
 kycRoute.post('/secure-account/save', async (c) => {
@@ -422,23 +380,15 @@ kycRoute.post('/secure-account/save', async (c) => {
 
 kycRoute.get('/documents', async (c) => {
   const g = await gate(c)
-  if (!g) return c.redirect('/login')
-  if (!g.accountType) return c.redirect('/kyc/account-representative')
+  if (!g) return c.json({ error: 'Unauthorized' }, 401)
+  if (!g.accountType) return c.json({ error: 'Select an account type first.', redirect: '/kyc/account-representative' }, 409)
 
   const rows = await c.env.DB.prepare('SELECT doc_type, r2_key FROM kyc_documents WHERE user_id = ?1')
     .bind(g.user.userId).all<KycDocumentRow>()
   const keys: Record<string, string> = {}
   for (const r of rows.results ?? []) keys[r.doc_type] = r.r2_key
 
-  return c.html(
-    documentsTemplate({
-      user: { name: g.user.name, email: g.user.email },
-      accountType: g.accountType,
-      data: { keys },
-      doneKeys: completedStepKeys(g.profile),
-      locked: isSubmitted(g.profile),
-    })
-  )
+  return c.json({ ...stateEnvelope(g), data: { keys } })
 })
 
 kycRoute.post('/documents/save', async (c) => {
@@ -451,17 +401,22 @@ kycRoute.post('/documents/save', async (c) => {
 
   const keys = (body.keys as Record<string, unknown>) ?? {}
   const required = requiredDocs(g.accountType)
+  // R2 keys are minted by the upload endpoint as `users/<userId>/...`; only
+  // accept keys that belong to this user so a client can't reference another
+  // account's object.
+  const prefix = `users/${g.user.userId}/`
 
   for (const d of required) {
-    if (d.businessOnly) continue
     const k = ((keys[d.field] as string) ?? '').trim()
+    if (k && !k.startsWith(prefix)) return c.json({ error: 'Invalid document reference.' }, 400)
+    if (d.businessOnly) continue
     if (!k) return c.json({ error: `${d.label} is required.` }, 400)
   }
 
   const db = c.env.DB
   for (const d of required) {
     const k = ((keys[d.field] as string) ?? '').trim()
-    if (!k) continue
+    if (!k || !k.startsWith(prefix)) continue
     await db.prepare(
       `INSERT INTO kyc_documents (user_id, doc_type, r2_key) VALUES (?1,?2,?3)
        ON CONFLICT(user_id, doc_type) DO UPDATE SET r2_key=?3`
@@ -480,8 +435,9 @@ kycRoute.post('/documents/save', async (c) => {
 
 kycRoute.get('/review', async (c) => {
   const g = await gate(c)
-  if (!g) return c.redirect('/login')
-  if (!g.accountType || !g.profile) return c.redirect('/kyc/account-representative')
+  if (!g) return c.json({ error: 'Unauthorized' }, 401)
+  if (!g.accountType || !g.profile)
+    return c.json({ error: 'Complete the earlier steps first.', redirect: '/kyc/account-representative' }, 409)
 
   const [kyb, owners, bank, docs] = await Promise.all([
     g.accountType === 'business'
@@ -495,21 +451,16 @@ kycRoute.get('/review', async (c) => {
     c.env.DB.prepare('SELECT doc_type, r2_key FROM kyc_documents WHERE user_id = ?1').bind(g.user.userId).all<KycDocumentRow>(),
   ])
 
-  return c.html(
-    reviewTemplate({
-      user: { name: g.user.name, email: g.user.email },
-      accountType: g.accountType,
-      data: {
-        profile: g.profile,
-        kyb: kyb ?? null,
-        owners: owners.results ?? [],
-        bank: bank ?? null,
-        docTypes: (docs.results ?? []).map((d) => d.doc_type),
-      },
-      doneKeys: completedStepKeys(g.profile),
-      locked: isSubmitted(g.profile),
-    })
-  )
+  return c.json({
+    ...stateEnvelope(g),
+    data: {
+      profile: g.profile,
+      kyb: kyb ?? null,
+      owners: owners.results ?? [],
+      bank: bank ?? null,
+      docTypes: (docs.results ?? []).map((d) => d.doc_type),
+    },
+  })
 })
 
 kycRoute.post('/review/submit', async (c) => {

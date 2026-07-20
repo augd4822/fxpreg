@@ -7,13 +7,13 @@ import {
   visibleSteps,
   type KycProfile,
 } from '../lib/kyc'
-import { dashboardHomeTemplate } from '../templates/dashboard-home'
 
 export const dashboardRoute = new Hono<{ Bindings: Bindings }>()
 
+// GET /api/dashboard — everything the dashboard home screen renders.
 dashboardRoute.get('/', async (c) => {
   const user = await requireAuth(c, true)
-  if (!user) return c.redirect('/login')
+  if (!user) return c.json({ error: 'Unauthorized' }, 401)
 
   const profile = await c.env.DB
     .prepare('SELECT * FROM kyc_profiles WHERE user_id = ?1 LIMIT 1')
@@ -30,15 +30,13 @@ dashboardRoute.get('/', async (c) => {
   const stepsDone = dataSteps.filter((s) => done.has(s.key)).length
   const nextStep = dataSteps.find((s) => !done.has(s.key)) ?? null
 
-  return c.html(
-    dashboardHomeTemplate({
-      userName: user.name,
-      userEmail: user.email,
-      accountType,
-      kycStatus: profile?.kyc_status ?? 'draft',
-      stepsTotal: dataSteps.length,
-      stepsDone,
-      nextStep: nextStep ? { path: nextStep.path, label: nextStep.label } : null,
-    })
-  )
+  return c.json({
+    user: { name: user.name, email: user.email },
+    accountType,
+    kycStatus: profile?.kyc_status ?? 'draft',
+    stepsTotal: dataSteps.length,
+    stepsDone,
+    nextStep: nextStep ? { path: nextStep.path, label: nextStep.label } : null,
+    doneKeys: completedStepKeys(profile),
+  })
 })

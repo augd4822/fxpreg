@@ -1,12 +1,9 @@
 name = "fxpreg"
-main = "src/index.ts"
 compatibility_date = "2024-06-20"
 
-[build]
-command = "npm run build"
-
-[assets]
-directory = "./out"
+# Cloudflare Pages project. The Next.js static export (./out) is served as
+# static assets; the Hono backend runs as a Pages Function (functions/api/*).
+pages_build_output_dir = "./out"
 
 [[d1_databases]]
 binding = "DB"
