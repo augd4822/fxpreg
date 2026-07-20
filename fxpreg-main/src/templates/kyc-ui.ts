@@ -114,12 +114,31 @@ export interface KycShellOpts {
   script?: string
   doneKeys?: KycStepKey[]
   statusBadge?: string
+  locked?: boolean
 }
 
 export function kycShell(o: KycShellOpts): string {
   const steps = visibleSteps(o.accountType)
   const { index, total } = stepPosition(o.activeKey, o.accountType)
   const done = new Set(o.doneKeys ?? [])
+  const locked = !!o.locked
+
+  const lockedBanner = locked
+    ? `<div class="alert alert-info kyc-locked-banner">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+        <div><strong>Application submitted.</strong> Your details are locked for compliance review and can no longer be edited.</div>
+      </div>`
+    : ''
+
+  const lockScript = locked
+    ? `<script>(function(){
+        var root=document.querySelector('.main-content');if(!root)return;
+        root.querySelectorAll('input,select,textarea,button').forEach(function(el){el.disabled=true;el.onclick=null;});
+        root.querySelectorAll('.kyc-choice,.kyc-check,.doc-upload-btn').forEach(function(el){el.style.pointerEvents='none';el.style.opacity='0.7';});
+      })();</script>`
+    : ''
 
   const stepperDots = steps
     .map((s, i) => {
@@ -143,6 +162,8 @@ export function kycShell(o: KycShellOpts): string {
 
     <div class="kyc-stepper">${stepperDots}</div>
 
+    ${lockedBanner}
+
     <div id="kyc-alert" class="alert alert-error" style="display:none;"></div>
 
     ${o.body}
@@ -151,6 +172,8 @@ export function kycShell(o: KycShellOpts): string {
       .kyc-head-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
       .kyc-step-chip{font-size:11px;font-weight:700;color:var(--green-800);background:var(--green-50);
         border:1px solid var(--green-100);padding:4px 10px;border-radius:100px;white-space:nowrap}
+      .alert-info{background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe}
+      .kyc-locked-banner{margin-bottom:16px}
       .kyc-stepper{display:flex;align-items:center;margin-bottom:20px;overflow-x:auto;padding-bottom:4px}
       .kyc-dot{flex-shrink:0;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;
         justify-content:center;font-size:11px;font-weight:700;background:var(--gray-200);color:var(--gray-500)}
@@ -205,6 +228,7 @@ export function kycShell(o: KycShellOpts): string {
       };
     </script>
     ${o.script ? `<script>${o.script}</script>` : ''}
+    ${lockScript}
   `
 
   return dashboardLayout({

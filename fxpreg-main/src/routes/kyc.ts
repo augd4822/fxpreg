@@ -7,6 +7,7 @@ import {
   nextStep,
   normalizeAccountType,
   completedStepKeys,
+  isSubmitted,
   requiredDocs,
   type AccountType,
   type KycStepKey,
@@ -57,6 +58,8 @@ function nextPath(key: KycStepKey, accountType: AccountType | null): string {
   return nextStep(key, accountType)?.path ?? '/dashboard'
 }
 
+const LOCKED_MSG = 'Your application has been submitted and can no longer be edited.'
+
 // Guard: require a session + account type set (for every step after "About You").
 async function gate(
   c: Context<{ Bindings: Bindings }>
@@ -83,6 +86,7 @@ kycRoute.get('/account-representative', async (c) => {
       accountType: normalizeAccountType(profile?.account_type),
       data: profile,
       doneKeys: completedStepKeys(profile),
+      locked: isSubmitted(profile),
     })
   )
 })
@@ -90,6 +94,7 @@ kycRoute.get('/account-representative', async (c) => {
 kycRoute.post('/account-representative/save', async (c) => {
   const user = await requireAuth(c, true)
   if (!user) return c.json({ error: 'Unauthorized' }, 401)
+  if (isSubmitted(await getProfile(c, user.userId))) return c.json({ error: LOCKED_MSG }, 403)
   const body = await readJson(c)
   if (!body) return c.json({ error: 'Invalid request.' }, 400)
 
@@ -142,6 +147,7 @@ kycRoute.get('/verify-identity', async (c) => {
       accountType: g.accountType,
       data: g.profile,
       doneKeys: completedStepKeys(g.profile),
+      locked: isSubmitted(g.profile),
     })
   )
 })
@@ -149,6 +155,7 @@ kycRoute.get('/verify-identity', async (c) => {
 kycRoute.post('/verify-identity/save', async (c) => {
   const g = await gate(c)
   if (!g) return c.json({ error: 'Unauthorized' }, 401)
+  if (isSubmitted(g.profile)) return c.json({ error: LOCKED_MSG }, 403)
   if (!g.accountType) return c.json({ error: 'Select an account type first.' }, 400)
   const body = await readJson(c)
   if (!body) return c.json({ error: 'Invalid request.' }, 400)
@@ -199,6 +206,7 @@ kycRoute.get('/business-details', async (c) => {
       accountType: g.accountType,
       data: { kyb, owners: owners.results ?? [] },
       doneKeys: completedStepKeys(g.profile),
+      locked: isSubmitted(g.profile),
     })
   )
 })
@@ -206,6 +214,7 @@ kycRoute.get('/business-details', async (c) => {
 kycRoute.post('/business-details/save', async (c) => {
   const g = await gate(c)
   if (!g) return c.json({ error: 'Unauthorized' }, 401)
+  if (isSubmitted(g.profile)) return c.json({ error: LOCKED_MSG }, 403)
   if (g.accountType !== 'business') return c.json({ error: 'Business accounts only.' }, 400)
   const body = await readJson(c)
   if (!body) return c.json({ error: 'Invalid request.' }, 400)
@@ -270,6 +279,7 @@ kycRoute.get('/address-details', async (c) => {
       accountType: g.accountType,
       data: g.profile,
       doneKeys: completedStepKeys(g.profile),
+      locked: isSubmitted(g.profile),
     })
   )
 })
@@ -277,6 +287,7 @@ kycRoute.get('/address-details', async (c) => {
 kycRoute.post('/address-details/save', async (c) => {
   const g = await gate(c)
   if (!g) return c.json({ error: 'Unauthorized' }, 401)
+  if (isSubmitted(g.profile)) return c.json({ error: LOCKED_MSG }, 403)
   if (!g.accountType) return c.json({ error: 'Select an account type first.' }, 400)
   const body = await readJson(c)
   if (!body) return c.json({ error: 'Invalid request.' }, 400)
@@ -319,6 +330,7 @@ kycRoute.get('/bank-account', async (c) => {
       accountType: g.accountType,
       data: bank,
       doneKeys: completedStepKeys(g.profile),
+      locked: isSubmitted(g.profile),
     })
   )
 })
@@ -326,6 +338,7 @@ kycRoute.get('/bank-account', async (c) => {
 kycRoute.post('/bank-account/save', async (c) => {
   const g = await gate(c)
   if (!g) return c.json({ error: 'Unauthorized' }, 401)
+  if (isSubmitted(g.profile)) return c.json({ error: LOCKED_MSG }, 403)
   if (!g.accountType) return c.json({ error: 'Select an account type first.' }, 400)
   const body = await readJson(c)
   if (!body) return c.json({ error: 'Invalid request.' }, 400)
@@ -371,6 +384,7 @@ kycRoute.get('/secure-account', async (c) => {
       accountType: g.accountType,
       data: g.profile,
       doneKeys: completedStepKeys(g.profile),
+      locked: isSubmitted(g.profile),
     })
   )
 })
@@ -378,6 +392,7 @@ kycRoute.get('/secure-account', async (c) => {
 kycRoute.post('/secure-account/save', async (c) => {
   const g = await gate(c)
   if (!g) return c.json({ error: 'Unauthorized' }, 401)
+  if (isSubmitted(g.profile)) return c.json({ error: LOCKED_MSG }, 403)
   if (!g.accountType) return c.json({ error: 'Select an account type first.' }, 400)
   const body = await readJson(c)
   if (!body) return c.json({ error: 'Invalid request.' }, 400)
@@ -421,6 +436,7 @@ kycRoute.get('/documents', async (c) => {
       accountType: g.accountType,
       data: { keys },
       doneKeys: completedStepKeys(g.profile),
+      locked: isSubmitted(g.profile),
     })
   )
 })
@@ -428,6 +444,7 @@ kycRoute.get('/documents', async (c) => {
 kycRoute.post('/documents/save', async (c) => {
   const g = await gate(c)
   if (!g) return c.json({ error: 'Unauthorized' }, 401)
+  if (isSubmitted(g.profile)) return c.json({ error: LOCKED_MSG }, 403)
   if (!g.accountType) return c.json({ error: 'Select an account type first.' }, 400)
   const body = await readJson(c)
   if (!body) return c.json({ error: 'Invalid request.' }, 400)
@@ -490,6 +507,7 @@ kycRoute.get('/review', async (c) => {
         docTypes: (docs.results ?? []).map((d) => d.doc_type),
       },
       doneKeys: completedStepKeys(g.profile),
+      locked: isSubmitted(g.profile),
     })
   )
 })
@@ -497,6 +515,7 @@ kycRoute.get('/review', async (c) => {
 kycRoute.post('/review/submit', async (c) => {
   const g = await gate(c)
   if (!g) return c.json({ error: 'Unauthorized' }, 401)
+  if (isSubmitted(g.profile)) return c.json({ error: LOCKED_MSG }, 403)
   if (!g.accountType || !g.profile) return c.json({ error: 'Complete the earlier steps first.' }, 400)
 
   const p = g.profile

@@ -1,7 +1,5 @@
 import { Hono } from 'hono'
 import type { Bindings } from './lib/types'
-import { familyInfoRoute, addMemberRoute } from './routes/profile'
-import { documentsRoute } from './routes/documents'
 import { registerRoute }  from './routes/register'
 import { verifyOtpRoute } from './routes/verify-otp'
 import { resendOtpRoute } from './routes/resend-otp'
@@ -51,7 +49,7 @@ app.use('*', async (c, next) => {
   c.res.headers.set('X-Permitted-Cross-Domain-Policies', 'none')
 
   // Never cache authenticated or sensitive auth pages / API responses.
-  const isSensitive = /^\/(api\/(login|register|verify-otp|resend-otp)|kyc|dashboard|family-info|add-member|documents|my-appointments|profile|bank-accounts|banking\/cards|banking-request|settings|support|finxapay|logout)/.test(path)
+  const isSensitive = /^\/(api\/(login|register|verify-otp|resend-otp)|kyc|dashboard|upload|logout)/.test(path)
   if (isSensitive) {
     c.res.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate')
     c.res.headers.set('Pragma', 'no-cache')
@@ -68,9 +66,6 @@ app.route('/api/resend-otp', resendOtpRoute)
 app.route('/dashboard',          dashboardRoute)
 app.route('/kyc',                kycRoute)
 app.route('/upload',             uploadRoute)
-app.route('/family-info',        familyInfoRoute)
-app.route('/add-member',         addMemberRoute)
-app.route('/documents',          documentsRoute)
 
 // ── Logout ────────────────────────────────────────────────────────────────────
 app.get('/logout', (c) => {

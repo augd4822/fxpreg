@@ -163,6 +163,14 @@ export interface KycDocumentRow {
   r2_key: string
 }
 
+/**
+ * A submitted application is locked: once the review step is submitted the
+ * status leaves 'draft', after which no step may be edited or re-saved.
+ */
+export function isSubmitted(p: { kyc_status?: string | null } | null): boolean {
+  return !!p && !!p.kyc_status && p.kyc_status !== 'draft'
+}
+
 /** Which step keys are complete, given a profile row (for the stepper). */
 export function completedStepKeys(p: KycProfile | null): KycStepKey[] {
   if (!p) return []
